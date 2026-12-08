@@ -33,7 +33,6 @@ struct SettingsPages: View {
   @Environment(PanelController.self) private var controller
   @Environment(\.panelTheme) private var theme
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-  @State private var position = ScrollPosition(edge: .top)
 
   var body: some View {
     let settings = controller.settings
@@ -52,8 +51,11 @@ struct SettingsPages: View {
     let scopedSection = search.isActive ? settings.searchSection.flatMap { search.shows($0) ? $0 : nil } : nil
     let displayedSections =
       search.isActive ? (scopedSection.map { [$0] } ?? search.sections) : [settings.selectedSection]
-    return ScrollView {
+    return ScrollViewReader { proxy in
+    ScrollView {
       LazyVStack(alignment: .leading, spacing: 30) {
+        // Scroll anchor for the top reset (`ScrollPosition` needs macOS 15).
+        Color.clear.frame(height: 0).id(Self.topAnchor)
         if let scopedSection {
           SettingsSearchScopeBar(section: scopedSection)
         }
@@ -73,19 +75,21 @@ struct SettingsPages: View {
       .padding(.horizontal, 28)
       .padding(.vertical, 24)
     }
-    .scrollPosition($position)
     // Reset the position without recreating every result and repeating each
     // section's onAppear work for every character typed.
     .onChange(of: PageIdentity(
       section: settings.selectedSection, searchSection: scopedSection,
       epoch: settings.scrollEpoch, query: search.query), initial: true
-    ) { position.scrollTo(edge: .top) }
+    ) { proxy.scrollTo(Self.topAnchor, anchor: .top) }
+    }
     // Not under the title bar, which keeps the page's colour across the window.
     .background(theme.surfaceFill(reduceTransparency: reduceTransparency), ignoresSafeAreaEdges: [])
     // A single page and a list of results have different estimated heights.
     // Reset that layout only when entering/leaving search, never while typing.
     .id(search.isActive)
   }
+
+  private static let topAnchor = "settings-top"
 
   private struct PageIdentity: Hashable {
     let section: SettingsSection

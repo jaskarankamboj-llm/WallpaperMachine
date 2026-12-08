@@ -1,6 +1,10 @@
 import Darwin
 import Foundation
-import Synchronization
+
+/// Full memory barrier for the seqlock. `Synchronization.atomicMemoryFence` needs macOS 15;
+/// `OSMemoryBarrier` is a stronger (sequentially consistent) fence available on macOS 14.
+@inline(__always) private func memoryFence() { OSMemoryBarrier() }
+
 
 /// Shared-memory seqlock channel for forwarding 224-band system-audio spectra from the
 /// main app to the sandboxed lock-screen / screen-saver extension without disk flushes.
@@ -92,7 +96,7 @@ final class LockScreenAudioSpectrumWriter {
     base.storeBytes(
       of: LockScreenAudioSpectrumChannel.version,
       toByteOffset: LockScreenAudioSpectrumChannel.offsetVersion, as: UInt32.self)
-    atomicMemoryFence(ordering: .releasing)
+    memoryFence()
     mapping = base
     localSeq = 0
     return true
@@ -111,7 +115,7 @@ final class LockScreenAudioSpectrumWriter {
     localSeq &+= 1 // odd: write in progress
     base.storeBytes(
       of: localSeq, toByteOffset: LockScreenAudioSpectrumChannel.offsetSeq, as: UInt64.self)
-    atomicMemoryFence(ordering: .releasing)
+    memoryFence()
 
     base.storeBytes(
       of: generation, toByteOffset: LockScreenAudioSpectrumChannel.offsetGeneration, as: UInt64.self)
@@ -128,7 +132,7 @@ final class LockScreenAudioSpectrumWriter {
       }
     }
 
-    atomicMemoryFence(ordering: .releasing)
+    memoryFence()
     localSeq &+= 1 // even: stable
     base.storeBytes(
       of: localSeq, toByteOffset: LockScreenAudioSpectrumChannel.offsetSeq, as: UInt64.self)
@@ -142,7 +146,7 @@ final class LockScreenAudioSpectrumWriter {
       localSeq &+= 1
       base.storeBytes(
         of: localSeq, toByteOffset: LockScreenAudioSpectrumChannel.offsetSeq, as: UInt64.self)
-      atomicMemoryFence(ordering: .releasing)
+      memoryFence()
       base.storeBytes(
         of: UInt64(0), toByteOffset: LockScreenAudioSpectrumChannel.offsetGeneration, as: UInt64.self)
       base.storeBytes(
@@ -150,7 +154,7 @@ final class LockScreenAudioSpectrumWriter {
       memset(
         base.advanced(by: LockScreenAudioSpectrumChannel.offsetBands), 0,
         LockScreenAudioSpectrumChannel.bandCount * MemoryLayout<Float>.stride)
-      atomicMemoryFence(ordering: .releasing)
+      memoryFence()
       localSeq &+= 1
       base.storeBytes(
         of: localSeq, toByteOffset: LockScreenAudioSpectrumChannel.offsetSeq, as: UInt64.self)
@@ -232,7 +236,7 @@ final class LockScreenAudioSpectrumReader {
 
       let seq1 = base.load(
         fromByteOffset: LockScreenAudioSpectrumChannel.offsetSeq, as: UInt64.self)
-      atomicMemoryFence(ordering: .acquiring)
+      memoryFence()
       if (seq1 & 1) != 0 { continue }
 
       let generation = base.load(
@@ -250,7 +254,7 @@ final class LockScreenAudioSpectrumReader {
         }
       }
 
-      atomicMemoryFence(ordering: .acquiring)
+      memoryFence()
       let seq2 = base.load(
         fromByteOffset: LockScreenAudioSpectrumChannel.offsetSeq, as: UInt64.self)
       if seq1 != seq2 { continue }

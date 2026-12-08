@@ -48,7 +48,7 @@ private struct ResizeHandle: View {
     Color.clear
       .frame(width: 8)
       .contentShape(Rectangle())
-      .pointerStyle(.columnResize)
+      .panelPointer(.columnResize)
       .gesture(
         DragGesture(minimumDistance: 1, coordinateSpace: .global)
           .onChanged { drag in

@@ -62,7 +62,7 @@ struct PanelDetail: View {
     .navigationTitle(shell.isWelcomeOpen ? "" : title.title)
     .navigationSubtitle(shell.isWelcomeOpen ? "" : title.subtitle ?? "")
     .toolbar { PanelToolbarContent(controller: controller) }
-    .toolbar(removing: .title)
+    .toolbarRemovingTitleCompat()
   }
 
   @ViewBuilder

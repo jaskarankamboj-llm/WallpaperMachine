@@ -79,37 +79,26 @@ private struct WorkshopGrid: View {
 
   @Environment(PanelController.self) private var controller
   @Environment(\.displayScale) private var displayScale
-  @State private var position = ScrollPosition(edge: .top)
-  /// The top inset the scroll view has under the toolbar, which a stored offset is measured from.
-  @State private var topInset: Double = 0
-
-  /// The offset from the top of the content and the inset it is measured against.
-  private struct Metric: Equatable {
-    var offset: Double
-    var inset: Double
-  }
 
   var body: some View {
     let model = controller.workshopBrowser
     let tiles = previewTiles()
-    TileGrid(
+    let grid = TileGrid(
       items, spacing: 14, onActivate: { model.select($0) }, onOpen: { model.doubleClick($0) }
     ) { item in
       WorkshopTileCell(item: item)
     }
-    .scrollPosition($position)
-    .onScrollGeometryChange(for: Metric.self) {
-      Metric(offset: $0.contentOffset.y + $0.contentInsets.top, inset: $0.contentInsets.top)
-    } action: { _, metric in
-      topInset = metric.inset
-      model.scrolled(to: metric.offset)
+    Group {
+      if #available(macOS 15.0, *) {
+        grid.modifier(WorkshopScrollTracking(model: model))
+      } else {
+        grid  // macOS 14: no ScrollPosition, so the grid does not restore its place.
+      }
     }
-    .onChange(of: model.scrollEpoch) { move(to: model.takeScrollTarget() ?? 0) }
     .onChange(of: tiles, initial: true) {
       let pixels = max(16, Int((WorkshopTileCell.pointSize * displayScale).rounded(.up)))
       model.previews.pageChanged(tiles, stillPixels: pixels)
     }
-    .onAppear { restoreScroll(model) }
     .overlay(alignment: .top) {
       // A search that replaces what is on show says so without hiding it.
       if isLoading {
@@ -136,6 +125,35 @@ private struct WorkshopGrid: View {
           ? (controller.workshopInstalledStill(for: item.id) ?? item.thumbnail) : item.thumbnail,
         animates: item.thumbnail != nil && !controller.mediaLibraryContains(item.id))
     }
+  }
+
+}
+
+/// The Workshop grid's scroll tracking and restore: `ScrollPosition` and scroll geometry need macOS 15.
+@available(macOS 15.0, *)
+private struct WorkshopScrollTracking: ViewModifier {
+  let model: WorkshopBrowserModel
+  @State private var position = ScrollPosition(edge: .top)
+  /// The top inset the scroll view has under the toolbar, which a stored offset is measured from.
+  @State private var topInset: Double = 0
+
+  /// The offset from the top of the content and the inset it is measured against.
+  private struct Metric: Equatable {
+    var offset: Double
+    var inset: Double
+  }
+
+  func body(content: Content) -> some View {
+    content
+      .scrollPosition($position)
+      .onScrollGeometryChange(for: Metric.self) {
+        Metric(offset: $0.contentOffset.y + $0.contentInsets.top, inset: $0.contentInsets.top)
+      } action: { _, metric in
+        topInset = metric.inset
+        model.scrolled(to: metric.offset)
+      }
+      .onChange(of: model.scrollEpoch) { move(to: model.takeScrollTarget() ?? 0) }
+      .onAppear { restoreScroll(model) }
   }
 
   /// A grid made after the latest move, which it never heard, goes where that move went; the first

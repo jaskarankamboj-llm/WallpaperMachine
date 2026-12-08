@@ -11,8 +11,13 @@ struct TranslationTaskHost: View {
 
   var body: some View {
     let host = controller.searchTranslation.sessionHost
-    Color.clear
-      .translationTask(host.configuration) { session in await host.serve(session) }
+    Group {
+      if #available(macOS 15.0, *) {
+        Color.clear.translationTask(host.configuration) { session in await host.serve(session) }
+      } else {
+        Color.clear  // macOS 14 has no Translation framework.
+      }
+    }
       .allowsHitTesting(false)
       .accessibilityHidden(true)
   }

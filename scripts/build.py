@@ -35,7 +35,7 @@ STAMP = datetime.now().strftime("%Y%m%d-%H%M%S")
 VERBOSE = False
 
 # project.yml's deployment target and app icon; the icon is compiled with them.
-DEPLOYMENT_TARGET = "15.0"
+DEPLOYMENT_TARGET = "14.4"
 APP_ICON = APP / "Resources/AppIcon.icon"
 ASSET_CATALOG = APP / "Resources/Assets.xcassets"
 # What actool writes for the app icon: the catalog, the legacy icon file, and the

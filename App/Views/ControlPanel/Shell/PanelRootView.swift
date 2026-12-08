@@ -69,7 +69,7 @@ private struct PanelWindowContent: View {
     // is hidden, not emptied, so its items are never removed and inserted again, and the traffic
     // lights and the title bar's dragging stay. The bar is `.automatic`: the toolbar
     // a hosting controller bridges into its window ignores `.windowToolbar`.
-    .toolbarVisibility(shell.isWelcomeOpen ? .hidden : .automatic, for: .automatic)
+    .toolbarVisibilityCompat(shell.isWelcomeOpen ? .hidden : .automatic)
     .overlay { WelcomeOverlayHost() }
     .background { DownloadDialogHost() }
     .background { TranslationTaskHost() }

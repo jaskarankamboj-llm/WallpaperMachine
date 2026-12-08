@@ -5,11 +5,11 @@ name: WallpaperMachine
 options:
   bundleIdPrefix: app.wallpapermachine
   deploymentTarget:
-    macOS: "15.0"
+    macOS: "14.4"
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MACOSX_DEPLOYMENT_TARGET: "15.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.4"
     CODE_SIGN_IDENTITY: "-"
     CODE_SIGN_STYLE: Manual
     ENABLE_HARDENED_RUNTIME: NO

@@ -1,0 +1,90 @@
+# Unsigned build of the macOS 14 (Sonoma) port, for a fork without the release secrets.
+# Run it from the Actions tab ("Run workflow"); the DMG is attached to the run as an artifact.
+# Ad-hoc signed and not notarized: on first launch right-click the app and choose Open
+# (or System Settings > Privacy & Security > Open Anyway). No in-app updates: Sparkle only
+# starts with the release public key, which this build does not carry.
+name: Build for macOS 14
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [macos14]
+
+permissions:
+  contents: read
+
+jobs:
+  app-icon:
+    # Xcode 26's actool crashes on most .icon compiles on macOS 15 (see build.yml).
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile the app icon
+        run: |
+          set -euo pipefail
+          xcode="$(ls -d /Applications/Xcode_26*.app | grep -iv beta | sort -V | tail -n 1)"
+          sudo xcode-select -s "${xcode}"
+          python3 scripts/build.py --compile-app-icon "${RUNNER_TEMP}/app-icon"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-icon
+          path: ${{ runner.temp }}/app-icon/
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: app-icon
+    runs-on: macos-15
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/prepare-build
+        with:
+          save-object-cache: "false"
+
+      - name: Let the bundled Homebrew libraries load on macOS 14
+        # The runner pours bottles built for macOS 15, so their minimum OS is 15.0 although
+        # they use nothing newer than 14 (checked against 1.18.2's bundle). Lower the
+        # recorded minimum to the deployment target and re-sign them ad hoc.
+        run: |
+          set -euo pipefail
+          for formula in quickjs-ng libpng brotli lz4; do
+            for lib in "$(brew --prefix "$formula")"/lib/*.dylib; do
+              [ -L "$lib" ] && continue
+              chmod u+w "$lib"
+              xcrun vtool -set-build-version macos 14.4 15.0 -replace -output "$lib" "$lib"
+              codesign --force --sign - "$lib"
+            done
+          done
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          python3 scripts/build.py --configuration Release --no-app-icon
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-icon
+          path: ${{ runner.temp }}/app-icon
+
+      - name: Add the app icon
+        run: python3 scripts/build.py --configuration Release --install-app-icon "${RUNNER_TEMP}/app-icon"
+
+      - name: Package (ad-hoc signed)
+        run: python3 scripts/package.py --configuration Release --require-deployment-target
+
+      - name: Check the app's minimum macOS
+        run: |
+          set -euo pipefail
+          app=build/Build/Products/Release/WallpaperMachine.app
+          /usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" "$app/Contents/Info.plist"
+          find "$app" -type f -perm +111 -exec sh -c 'file "$1" | grep -q Mach-O && echo "$(xcrun vtool -show-build "$1" | awk "/minos/{print \$2}" | head -1) $1"' _ {} \;
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WallpaperMachine-macOS14
+          path: build/Build/Products/Release/*.dmg
+          if-no-files-found: error

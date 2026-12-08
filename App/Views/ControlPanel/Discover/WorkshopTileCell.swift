@@ -47,7 +47,7 @@ struct WorkshopTileCell: View {
     .accessibilityActionIfNamed(Self.doubleClickName(controller.workshopDoubleClick(for: item))) {
       model.doubleClick(item)
     }
-    .onScrollVisibilityChange(threshold: 0.25) { model.previews.setOnScreen(item.id, $0) }
+    .onScrollVisibilityChangeCompat(threshold: 0.25) { model.previews.setOnScreen(item.id, $0) }
     .onDisappear { model.previews.setOnScreen(item.id, false) }
   }
 

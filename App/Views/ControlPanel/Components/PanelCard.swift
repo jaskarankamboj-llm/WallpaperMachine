@@ -11,16 +11,14 @@ struct DividedRows<Content: View>: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      Group(subviews: content) { rows in
-        ForEach(rows) { row in
+      SubviewRows(content) { row, isLast in
           row
-          if row.id != rows.last?.id {
+          if !isLast {
             Rectangle()
               .fill(theme.surface.divider.color)
               .frame(height: 0.5)
               .padding(.leading, separatorInset)
           }
-        }
       }
     }
   }

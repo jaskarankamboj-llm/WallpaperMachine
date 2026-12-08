@@ -105,6 +105,27 @@ private struct PixivGrid: View {
   let selectedID: String?
 
   @Environment(PanelController.self) private var controller
+
+  var body: some View {
+    if #available(macOS 15.0, *) {
+      PixivScrollingGrid(works: works, selectedID: selectedID)
+    } else {
+      // macOS 14: no ScrollPosition, so the grid does not restore its place.
+      let model = controller.pixivBrowser
+      TileGrid(works, onActivate: { model.select($0) }, onOpen: { model.doubleClick($0) }) { work in
+        PixivTileCell(work: work, isSelected: work.id == selectedID)
+      }
+      .accessibilityIdentifier("pixiv-grid")
+    }
+  }
+}
+
+@available(macOS 15.0, *)
+private struct PixivScrollingGrid: View {
+  let works: [PixivWork]
+  let selectedID: String?
+
+  @Environment(PanelController.self) private var controller
   @State private var position = ScrollPosition(edge: .top)
   @State private var pendingOffset: Double?
   @State private var restoreAttempts = 0

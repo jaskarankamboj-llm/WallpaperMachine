@@ -9,6 +9,7 @@ protocol TranslationSessionServing {
     func prepareTranslation() async throws
 }
 
+@available(macOS 15.0, *)
 extension TranslationSession: TranslationSessionServing {
     func translatedText(_ text: String) async throws -> String {
         try await translate(text).targetText
@@ -45,7 +46,20 @@ final class TranslationSessionHost {
     }
 
     /// What the panel's `.translationTask` is bound to: nil until work first asks for a session.
-    private(set) var configuration: TranslationSession.Configuration?
+    /// Typed `Any` so the class loads on macOS 14, which has no Translation framework; there it
+    /// stays nil, no session is ever lent, and each job fails after `timeout`.
+    private var storedConfiguration: Any?
+
+    @available(macOS 15.0, *)
+    var configuration: TranslationSession.Configuration? {
+        storedConfiguration as? TranslationSession.Configuration
+    }
+
+    private var configuredPair: Pair? {
+        guard #available(macOS 15.0, *), let source = configuration?.source, let target = configuration?.target
+        else { return nil }
+        return Pair(source: source, target: target)
+    }
 
     /// How the timeouts wait; tests give them a clock they fire by hand.
     @ObservationIgnored var sleep: @Sendable (Duration) async throws -> Void = {
@@ -98,8 +112,8 @@ final class TranslationSessionHost {
         case .requested(let requested): pair = requested
         case .serving: return
         case .idle:
-            guard let source = configuration?.source, let target = configuration?.target else { return }
-            pair = Pair(source: source, target: target)
+            guard let configured = configuredPair else { return }
+            pair = configured
         }
         phase = .serving(pair)
         while !Task.isCancelled, let index = queue.firstIndex(where: { $0.pair == pair }) {
@@ -159,12 +173,12 @@ final class TranslationSessionHost {
 
     /// Asks SwiftUI for a session for the oldest job, unless one is on its way or serving.
     private func requestSession() {
-        guard phase == .idle, let pair = queue.first?.pair else { return }
+        guard #available(macOS 15.0, *), phase == .idle, let pair = queue.first?.pair else { return }
         if var current = configuration, current.source == pair.source, current.target == pair.target {
             current.invalidate()
-            configuration = current
+            storedConfiguration = current
         } else {
-            configuration = TranslationSession.Configuration(source: pair.source, target: pair.target)
+            storedConfiguration = TranslationSession.Configuration(source: pair.source, target: pair.target)
         }
         phase = .requested(pair)
     }

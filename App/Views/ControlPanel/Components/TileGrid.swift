@@ -136,8 +136,7 @@ struct TileGrid<Item: Identifiable, Cell: View>: View where Item.ID: Hashable {
         .padding(insets)
         .allowsHitTesting(!isUserScrolling)
       }
-      .onScrollPhaseChange { _, phase in
-        let scrolling = phase == .interacting || phase == .decelerating
+      .onUserScrollingChange { scrolling in
         if scrolling != isUserScrolling { isUserScrolling = scrolling }
       }
       .onGeometryChange(for: CGFloat.self) {

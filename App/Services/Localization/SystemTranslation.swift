@@ -12,7 +12,7 @@ final class SystemTranslation: OnDeviceTranslating {
     let sessionHost: TranslationSessionHost
 
     /// The sessions made for downloaded languages, by source and target, reused across searches.
-    private var installedSessions: [String: TranslationSession] = [:]
+    private var installedSessions: [String: Any] = [:]
 
     init(sessionHost: TranslationSessionHost? = nil) {
         self.sessionHost = sessionHost ?? TranslationSessionHost()
@@ -21,7 +21,8 @@ final class SystemTranslation: OnDeviceTranslating {
     func availability(from source: Locale.Language, to target: Locale.Language) async
         -> OnDeviceTranslationAvailability
     {
-        switch await LanguageAvailability().status(from: source, to: target) {
+        guard #available(macOS 15.0, *) else { return .unsupported }  // No Translation framework on macOS 14.
+        return switch await LanguageAvailability().status(from: source, to: target) {
         case .installed: .installed
         case .supported: .downloadable
         case .unsupported: .unsupported
@@ -36,7 +37,7 @@ final class SystemTranslation: OnDeviceTranslating {
             return try await sessionHost.translate(text, from: source, to: target)
         }
         let key = "\(source.maximalIdentifier)>\(target.maximalIdentifier)"
-        let session = installedSessions[key] ?? TranslationSession(installedSource: source, target: target)
+        let session = installedSessions[key] as? TranslationSession ?? TranslationSession(installedSource: source, target: target)
         installedSessions[key] = session
         do {
             return try await session.translatedText(text)

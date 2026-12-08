@@ -144,7 +144,7 @@ private struct PlacementFrame: View {
       .clipped()
       .contentShape(Rectangle())
       // The page's `pannable`: a picture larger than the frame on either axis can be dragged.
-      .pointerStyle(box?.isPannable == true ? (drag == nil ? .grabIdle : .grabActive) : nil)
+      .panelPointer(box?.isPannable == true ? (drag == nil ? .grabIdle : .grabActive) : nil)
       .gesture(
         DragGesture(minimumDistance: 0)
           .onChanged { value in

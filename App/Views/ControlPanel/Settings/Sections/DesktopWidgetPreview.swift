@@ -135,7 +135,7 @@ struct DesktopWidgetPreview: View {
       .frame(width: frame.width, height: frame.height)
       .opacity(widget.isShown ? 1 : 0.35)
       .contentShape(Rectangle())
-      .pointerStyle(.grabIdle)
+      .panelPointer(.grabIdle)
       .contextMenu { menu(saved) }
       .position(x: frame.midX, y: frame.midY)
       .gesture(
@@ -222,7 +222,7 @@ struct DesktopWidgetPreview: View {
   /// above the widget, or below it when the widget is at the top of the display.
   private func handles(_ widget: DesktopWidget, frame: CGRect, in size: CGSize) -> some View {
     let outer = frame.insetBy(dx: -1, dy: -1)
-    let corners: [(FrameResizePosition, CGPoint)] = [
+    let corners: [(UnitPoint, CGPoint)] = [
       (.topLeading, CGPoint(x: outer.minX, y: outer.minY)),
       (.topTrailing, CGPoint(x: outer.maxX, y: outer.minY)),
       (.bottomLeading, CGPoint(x: outer.minX, y: outer.maxY)),
@@ -241,7 +241,7 @@ struct DesktopWidgetPreview: View {
       .allowsHitTesting(false)
       ForEach(corners.indices, id: \.self) { index in
         handle(circle: false)
-          .pointerStyle(.frameResize(position: corners[index].0))
+          .panelPointer(.frameResize(corners[index].0))
           .position(corners[index].1)
           .gesture(resizing(widget, around: center))
       }
