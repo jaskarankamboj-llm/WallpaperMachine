@@ -163,9 +163,21 @@ private struct InspectorPreview: View {
   @Environment(\.panelTheme) private var theme
   @Environment(\.panelIsVisible) private var isVisible
   @State private var animation: (id: String, data: Data)?
+  @State private var showsLarge = false
 
   var body: some View {
     let source = still
+    Button { showsLarge = true } label: { picture(source) }
+      .buttonStyle(.plain)
+      .help(Text("Preview"))
+      .accessibilityLabel(Text("Preview"))
+      // Steam's own preview, large, so a wallpaper can be judged before anything is downloaded.
+      .sheet(isPresented: $showsLarge) {
+        WorkshopLargePreview(still: source, animation: animation?.id == item.id && !isInstalled ? animation?.data : nil)
+      }
+  }
+
+  private func picture(_ source: PanelImageSource?) -> some View {
     Color.clear
       .aspectRatio(16.0 / 10.0, contentMode: .fit)
       .overlay {
@@ -182,7 +194,7 @@ private struct InspectorPreview: View {
           .strokeBorder(theme.surface.divider.color, lineWidth: 0.5)
       }
       .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
-      .accessibilityHidden(true)
+      .contentShape(Rectangle())
       // Hidden, the request becomes nil and the animation's bytes go; the still stays under it.
       .task(id: isVisible ? item.id : nil) { await loadAnimation() }
   }
@@ -201,5 +213,29 @@ private struct InspectorPreview: View {
     guard let data = try? await controller.images.animation(for: source) else { return }
     guard !Task.isCancelled else { return }
     animation = (item.id, data)
+  }
+}
+
+/// The selected item's Steam preview filling a large sheet, its animation playing when it has one.
+/// Nothing is downloaded but the preview the inspector already shows.
+private struct WorkshopLargePreview: View {
+  let still: PanelImageSource?
+  let animation: Data?
+
+  @Environment(\.dismiss) private var dismiss
+  @Environment(\.panelTheme) private var theme
+
+  var body: some View {
+    ZStack(alignment: .topTrailing) {
+      theme.surface.mediaWell.color
+      PanelImage(source: still, pointSize: 1600, contentMode: .fit)
+      if let animation {
+        AnimatedPreview(data: animation, isPlaying: true, contentMode: .fit)
+      }
+      Button("Close") { dismiss() }
+        .keyboardShortcut(.cancelAction)
+        .padding(12)
+    }
+    .frame(minWidth: 960, idealWidth: 1280, minHeight: 600, idealHeight: 800)
   }
 }

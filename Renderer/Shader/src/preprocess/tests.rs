@@ -173,7 +173,7 @@ fn expression_forms_work_in_directives() {
 
 #[test]
 fn unsupported_expressions_fail_when_active_and_pass_inside_an_inactive_parent() {
-    for expr in ["defined(X)", "A + 1", "A & B", "-1", "0x10", "1u", "A ? B : C", "(A", "A B"] {
+    for expr in ["defined(", "A + 1", "A & B", "-1", "0x10", "1u", "A ? B : C", "(A", "A B"] {
         let m = message(&format!("#if {expr}\n#endif\n"));
         assert!(m.contains("#if expression is unsupported"), "{expr}: {m}");
         // Inside an inactive parent the same text is never read.

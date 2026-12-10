@@ -1635,6 +1635,15 @@ ClassifiedTexture ClassifyTexture(ParseContext& context, const std::string& auth
         EnsureSceneReflectionTarget(scene,context.ortho_w,context.ortho_h);
     if (! scene.HasRenderTarget(authored)) {
         if (authored == kShadowAtlas) return result; // optional while no light/caster is active
+        // Soft-blended particles (`SOFTBLENDING`) sample the scene depth. Layers here write no
+        // depth, so that buffer is the cleared far plane (1.0): a white texture is the same read.
+        // ponytail: no real depth prepass; add a `_rt_FullDepthBuffer` target when a scene with
+        // depth-writing models needs particles to fade into them.
+        if (authored == "_rt_FullDepthBuffer") {
+            result.name    = "util/white";
+            result.is_file = true;
+            return result;
+        }
         LOG_ERROR("render target '%s' is not registered, leaving the texture slot unbound",
                   authored.c_str());
         return result;

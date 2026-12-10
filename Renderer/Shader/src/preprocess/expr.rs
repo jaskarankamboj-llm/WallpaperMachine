@@ -295,6 +295,23 @@ impl Parser<'_> {
                 Ok(Operand { value: Value::flag(!inner.value.truthy()), ident: None })
             }
             Tok::Int(i) => Ok(Operand { value: Value::Int(i), ident: None }),
+            // `defined NAME` and `defined(NAME)`, as Wallpaper Engine's shared shaders use them
+            // (`#if SHADOW_PCSS_ENABLED && !defined(GRADIENT_SAMPLER)` in common_pbr_2.h).
+            Tok::Ident(kw) if kw == "defined" => {
+                let paren = self.peek() == Some(&Tok::LParen);
+                self.pos += usize::from(paren);
+                let Some(Tok::Ident(name)) = self.toks.get(self.pos).cloned() else {
+                    return Err(unsupported("`defined` expects a macro name"));
+                };
+                self.pos += 1;
+                if paren {
+                    if self.peek() != Some(&Tok::RParen) {
+                        return Err(unsupported("a `(` is not closed"));
+                    }
+                    self.pos += 1;
+                }
+                Ok(Operand { value: Value::flag(self.env.contains_key(&name)), ident: None })
+            }
             Tok::Ident(name) => {
                 let value = match self.env.get(&name) {
                     None => Value::Int(0),
@@ -345,7 +362,7 @@ fn describe(tok: &Tok) -> String {
 /// marks the text as a test of run-time values (`g_Texture0Resolution.x < g_Texture0Resolution.y`):
 /// a `.` after a name, a number or a `)` (a member access), and any character outside names,
 /// numbers, parentheses and the operators of the C preprocessor (`[`, `,`, a quote...). Tokens of
-/// that language this evaluator does not support (`defined`, arithmetic, `?:`, `0x10`, `2.5`) are
+/// that language this evaluator does not support (arithmetic, `?:`, `0x10`, `2.5`) are
 /// not such a mark. `None` when there is no such token.
 pub(super) fn runtime_token(expr: &str) -> Option<String> {
     let bytes = expr.as_bytes();
@@ -464,8 +481,10 @@ mod tests {
     fn unsupported_constructs_name_the_phrase() {
         let e = [("A", "1"), ("B", "2"), ("C", "3"), ("X", "1")];
         for expr in [
-            "defined(X)",
-            "defined X",
+            "defined",
+            "defined()",
+            "defined(X",
+            "defined 1",
             "A + 1",
             "A - 1",
             "A * 2",
@@ -492,6 +511,18 @@ mod tests {
             let message = fails(expr, &e);
             assert!(message.contains("#if expression is unsupported"), "{expr}: {message}");
         }
+    }
+
+    #[test]
+    fn defined_tests_the_name_with_or_without_parentheses() {
+        let e = [("X", ""), ("Z", "0")];
+        assert!(ok("defined(X)", &e));
+        assert!(ok("defined X", &e));
+        assert!(ok("defined Z", &e));
+        assert!(!ok("defined(Y)", &e));
+        assert!(ok("Z == 0 && !defined(Y)", &e));
+        assert!(!ok("Z && !defined(Y)", &e));
+        assert!(ok("defined(X) || defined Y", &e));
     }
 
     #[test]
