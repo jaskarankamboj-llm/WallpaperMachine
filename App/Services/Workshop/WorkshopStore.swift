@@ -319,9 +319,11 @@ final class WorkshopStore {
   /// that can be applied there gets that: an Application or a collection, or a display that is
   /// gone, disabled or mirroring, is downloaded like any other item.
   func requestDownload(
-    item: WorkshopItem?, rememberSession: Bool, bridge: BridgeStore, applyTo displayID: String? = nil
+    item: WorkshopItem?, rememberSession: Bool, bridge: BridgeStore, applyTo displayID: String? = nil,
+    previewOnArrival: Bool = false
   ) {
     let id = item?.id ?? Self.sceneAssetsRequestID
+    if previewOnArrival, item != nil { previewIntents.insert(id) }
     if let job = downloader.download(for: item?.id), job.isPending {
       showDownload(job)
       return
@@ -752,6 +754,7 @@ final class WorkshopStore {
       // The download reports that the library did not refresh, and what is not in the library
       // cannot be applied.
       applyIntents[item.id] = nil
+      previewIntents.remove(item.id)
       throw error
     }
     if replacing {
@@ -763,6 +766,10 @@ final class WorkshopStore {
     }
     bridge.scheduleCompatibilityPrecheck(wallpaperIDs: [item.id])
     scheduleApplyOnArrival(item, bridge: bridge)
+    if previewIntents.remove(item.id) != nil, !replacing {
+      temporaryPreviews.insert(item.id)
+      onPreviewArrival?(item.id)
+    }
   }
 
   private func canApply(_ item: WorkshopItem, to displayID: String, bridge: BridgeStore) -> Bool {
@@ -890,6 +897,13 @@ final class WorkshopStore {
   /// Told the preview URLs of every Steam page as it arrives, shown or prefetched, so the
   /// owner of the preview cache can start on them before the panel asks.
   @ObservationIgnored var onPreviewsAvailable: (@MainActor ([URL]) -> Void)?
+  /// Items asked for with **Download and preview**, opened in the preview window on arrival.
+  @ObservationIgnored private(set) var previewIntents = Set<String>()
+  /// Wallpapers downloaded only to be previewed, moved to the Trash when the preview closes.
+  /// ponytail: kept in memory only; one left by a quit or crash mid-preview stays installed.
+  @ObservationIgnored var temporaryPreviews = Set<String>()
+  /// A previewed download arrived in the library.
+  @ObservationIgnored var onPreviewArrival: (@MainActor (String) -> Void)?
 
   private var draftQuery: WorkshopQuery {
     let typed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)

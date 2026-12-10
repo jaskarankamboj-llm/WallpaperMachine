@@ -50,6 +50,8 @@ final class BridgeStore {
     @ObservationIgnored var continuePlaylistAfterDeletion:
         (@MainActor (_ display: String, _ deleted: String, _ libraryBefore: [String], _ available: [String]) async throws -> Bool)?
     @ObservationIgnored var openPreview: (@MainActor (WallpaperPreviewSession.Selection) -> Void)?
+    /// The preview window closed.
+    @ObservationIgnored var onPreviewClosed: (@MainActor () -> Void)?
     /// A wallpaper's pending property edits changed: an edit, a restored default, a revert, an
     /// apply or a preset. It runs once the change is stored and names the wallpaper, so whatever
     /// shows a copy of the draft (the preview window) can follow it.

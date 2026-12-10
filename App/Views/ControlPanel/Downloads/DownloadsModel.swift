@@ -377,10 +377,10 @@ final class DownloadsModel {
   /// shared resources) or Steam asks for a password at once; otherwise the download simply starts
   /// and its tile reports it.
   @discardableResult
-  func requestDownload(_ item: WorkshopItem, apply: Bool = false) -> Task<Void, Never> {
+  func requestDownload(_ item: WorkshopItem, apply: Bool = false, preview: Bool = false) -> Task<Void, Never> {
     controller.launch(PanelActionCoordinator.key("requestDownload", id: item.id)) {
       [weak self, controller] in
-      try await controller.requestDownload(item: item, apply: apply)
+      try await controller.requestDownload(item: item, apply: apply, preview: preview)
       if let target = controller.downloadDialogTarget(afterRequesting: item.id) {
         self?.openDialog(for: target)
       }

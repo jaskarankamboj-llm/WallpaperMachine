@@ -2376,6 +2376,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             controller.onClosed = { [weak self, weak controller] in
                 guard let self, self.previewWindow === controller else { return }
                 self.previewWindow = nil
+                self.store?.onPreviewClosed?()
                 self.wallpaperEnergy?.invalidate()
                 self.telemetry?.invalidateFrames()
                 self.leaveDockUnlessAWindowIsOpen()

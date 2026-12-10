@@ -25,7 +25,7 @@ final class WorkshopInspectorTests: MediaPanelTestCase {
 
   func testDownloadAndApplyIsOfferedBesideDownloadOnlyWhereTheWallpaperCanRunAndTheTargetCanShowIt() {
     XCTAssertEqual(
-      WorkshopInspectorButton.buttons(for: download(item())), [.download, .downloadAndApply],
+      WorkshopInspectorButton.buttons(for: download(item())), [.download, .downloadAndApply, .downloadAndPreview],
       "a video, an enabled independent target")
     XCTAssertEqual(
       WorkshopInspectorButton.buttons(for: download(item(), canApply: false)), [.download],
@@ -39,7 +39,7 @@ final class WorkshopInspectorTests: MediaPanelTestCase {
     XCTAssertEqual(
       WorkshopInspectorButton.buttons(
         for: download(item(), job: DownloadRow(id: "222", title: "T", errorMessage: "No."))),
-      [.downloadAgain, .downloadAndApply], "after a failure Download says again; the plain one stays beside it")
+      [.downloadAgain, .downloadAndApply, .downloadAndPreview], "after a failure Download says again; the plain one stays beside it")
     XCTAssertEqual(
       WorkshopInspectorButton.trailingButtons(for: download(item())), [],
       "nothing to remove before it is in the library")
@@ -92,7 +92,7 @@ final class WorkshopInspectorTests: MediaPanelTestCase {
     let id = "222"
     let keys = [
       WorkshopInspectorButton.download, .downloadAgain, .downloadAndApply, .resume, .cancel,
-      .removeFromQueue, .openCollection, .moveToTrash,
+      .removeFromQueue, .openCollection, .moveToTrash, .downloadAndPreview,
     ].map { $0.actionKey(forItem: id) }
     XCTAssertTrue(keys.allSatisfy { $0 != nil })
     XCTAssertEqual(keys[0], keys[2], "Download and its apply variant are one request: either holds both")

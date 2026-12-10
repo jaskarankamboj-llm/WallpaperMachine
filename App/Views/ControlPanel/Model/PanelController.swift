@@ -448,6 +448,9 @@ final class PanelController {
     // same with its thumbnails and its next page. Set once, as the web panel did, and left in place.
     workshop.prefetchesNextPage = true
     workshop.onPreviewsAvailable = { [cache = images.thumbnailCache] in cache.warm($0) }
+    // Download and preview: open the arrival, and drop it again once the preview closes.
+    workshop.onPreviewArrival = { [weak self] id in Task { try? await self?.previewWallpaper(id) } }
+    store.onPreviewClosed = { [weak self] in Task { await self?.discardTemporaryPreviews() } }
     pixiv.prefetchesNextPage = true
     pixiv.onThumbnailsAvailable = { [cache = images.pixivThumbnailCache] in cache.warm($0) }
     // Opening the panel looks for SteamCMD once, so Discover and the download dialog know whether

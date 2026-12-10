@@ -17,6 +17,9 @@ enum WorkshopInspectorButton: Equatable {
   case download
   case downloadAgain
   case downloadAndApply
+  /// Downloads the wallpaper only to preview it: it is moved to the Trash again when the preview
+  /// window closes, unless it was applied from there.
+  case downloadAndPreview
 
   /// The key the button's action runs under, which the button is disabled on while that action is
   /// pending, so a second click visibly does nothing; nil for the buttons that only open the
@@ -28,7 +31,7 @@ enum WorkshopInspectorButton: Equatable {
     case .openCollection: PanelActionCoordinator.key("workshopCollection", id: id)
     case .resume: DownloadRowAction.resume.key(.steam, id: id)
     case .cancel, .removeFromQueue: DownloadRowAction.cancel.key(.steam, id: id)
-    case .download, .downloadAgain, .downloadAndApply:
+    case .download, .downloadAgain, .downloadAndApply, .downloadAndPreview:
       PanelActionCoordinator.key("requestDownload", id: id)
     case .apply, .continueSetup, .finishSignIn, .progress: nil
     }
@@ -47,7 +50,8 @@ enum WorkshopInspectorButton: Equatable {
     case .inProgress(let label, let isQueued):
       [.progress(label: label), isQueued ? .removeFromQueue : .cancel]
     case .download(let again, _):
-      [again ? .downloadAgain : .download] + (download.offersDownloadAndApply ? [.downloadAndApply] : [])
+      [again ? .downloadAgain : .download]
+        + (download.offersDownloadAndApply ? [.downloadAndApply, .downloadAndPreview] : [])
     }
   }
 
@@ -199,6 +203,10 @@ struct WorkshopItemActions: View {
     case .downloadAndApply:
       secondary(systemImage: ApplyOffer.symbol) { Text("Download and apply") } action: {
         downloads.requestDownload(item, apply: true)
+      }
+    case .downloadAndPreview:
+      secondary(systemImage: "play.rectangle") { Text("Download and preview") } action: {
+        downloads.requestDownload(item, preview: true)
       }
     }
   }

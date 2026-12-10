@@ -3759,6 +3759,9 @@
     "Download and apply" : {
       "localizations" : {"pt-BR" : {"stringUnit" : {"state" : "translated", "value" : "Baixar e aplicar"}}, "ko" : {"stringUnit" : {"state" : "translated", "value" : "다운로드 후 적용"}}, "ja" : {"stringUnit" : {"state" : "translated", "value" : "ダウンロードして適用"}}, "zh-Hans" : {"stringUnit" : {"state" : "translated", "value" : "下载并应用"}}, "zh-Hant" : {"stringUnit" : {"state" : "translated", "value" : "下載並套用"}}}
     },
+    "Download and preview" : {
+      "localizations" : {"pt-BR" : {"stringUnit" : {"state" : "translated", "value" : "Baixar e pré-visualizar"}}, "ko" : {"stringUnit" : {"state" : "translated", "value" : "다운로드 후 미리 보기"}}, "ja" : {"stringUnit" : {"state" : "translated", "value" : "ダウンロードしてプレビュー"}}, "zh-Hans" : {"stringUnit" : {"state" : "translated", "value" : "下载并预览"}}, "zh-Hant" : {"stringUnit" : {"state" : "translated", "value" : "下載並預覽"}}}
+    },
     "Will apply when the download finishes." : {
       "localizations" : {"pt-BR" : {"stringUnit" : {"state" : "translated", "value" : "Será aplicado quando o download terminar."}}, "ko" : {"stringUnit" : {"state" : "translated", "value" : "다운로드가 완료되면 적용됩니다."}}, "ja" : {"stringUnit" : {"state" : "translated", "value" : "ダウンロードが完了したら適用します。"}}, "zh-Hans" : {"stringUnit" : {"state" : "translated", "value" : "下载完成后将自动应用。"}}, "zh-Hant" : {"stringUnit" : {"state" : "translated", "value" : "下載完成後將自動套用。"}}}
     },

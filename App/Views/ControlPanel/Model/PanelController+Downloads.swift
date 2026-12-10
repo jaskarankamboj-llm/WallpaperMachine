@@ -155,7 +155,9 @@ extension PanelController {
   /// that can show a wallpaper of its own, and is refused before anything is queued otherwise.
   /// The item must be one the store knows, and a collection is refused: it is a list, opened and
   /// downloaded one wallpaper at a time.
-  func requestDownload(item: WorkshopItem, apply: Bool = false) async throws {
+  /// With `preview` it opens in the preview window once it has arrived, and is moved to the Trash
+  /// again when that window closes unless a display shows it by then.
+  func requestDownload(item: WorkshopItem, apply: Bool = false, preview: Bool = false) async throws {
     guard let found = workshop.workshopItem(id: item.id) else { throw InvalidControlValue() }
     guard !found.isCollection else {
       throw WallpaperActionError(
@@ -166,7 +168,7 @@ extension PanelController {
     try await run(.queued) {
       workshop.requestDownload(
         item: found, rememberSession: remembersSession, bridge: store,
-        applyTo: apply ? displayID : nil)
+        applyTo: apply ? displayID : nil, previewOnArrival: preview)
       try checkDownloadError()
     }
   }

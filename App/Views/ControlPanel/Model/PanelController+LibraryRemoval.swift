@@ -34,6 +34,25 @@ extension PanelController {
     }
   }
 
+  /// Moves the wallpapers **Download and preview** fetched to the Trash once the preview window
+  /// closes, without asking: they were never kept. One a display shows by then (applied from the
+  /// preview) is kept.
+  func discardTemporaryPreviews() async {
+    let shown = Set(store.monitorInformationSnapshot.rows.map(\.wallpaperId))
+    let installed = Set(store.librarySnapshot.wallpapers.map(\.id))
+    let ids = workshop.temporaryPreviews.filter { installed.contains($0) && !shown.contains($0) }.sorted()
+    workshop.temporaryPreviews.removeAll()
+    guard !ids.isEmpty else { return }
+    do {
+      try await store.commands.run(choosing: deletionDisplaySlots) {
+        let report = try await store.deleteWallpapersAsync(ids: ids, recycle: trashLibraryWallpaper(at:))
+        try await forgetLibraryMetadata(report.deleted)
+      }
+    } catch {
+      AppLog.warn("Previewed downloads \(ids) could not be removed: \(error.localizedDescription)")
+    }
+  }
+
   /// `deleteMany`: the same for a selection. Wallpapers that could not be moved are reported after
   /// the ones that could have been cleaned up.
   func deleteMany(_ ids: [String]) async throws {
