@@ -173,7 +173,7 @@ private struct InspectorPreview: View {
       .accessibilityLabel(Text("Preview"))
       // Steam's own preview, large, so a wallpaper can be judged before anything is downloaded.
       .sheet(isPresented: $showsLarge) {
-        WorkshopLargePreview(still: source, animation: animation?.id == item.id && !isInstalled ? animation?.data : nil)
+        WorkshopLargePreview(still: item.thumbnail ?? source)
       }
   }
 
@@ -192,6 +192,15 @@ private struct InspectorPreview: View {
       .overlay {
         RoundedRectangle(cornerRadius: 12, style: .continuous)
           .strokeBorder(theme.surface.divider.color, lineWidth: 0.5)
+      }
+      .overlay(alignment: .bottomTrailing) {
+        // Says the picture opens larger.
+        Image(systemName: "arrow.up.left.and.arrow.down.right")
+          .font(.system(size: 11, weight: .semibold))
+          .foregroundStyle(theme.surface.markGlyph.color)
+          .frame(width: 24, height: 24)
+          .background(theme.surface.markFill.color, in: Circle())
+          .padding(8)
       }
       .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
       .contentShape(Rectangle())
@@ -217,13 +226,14 @@ private struct InspectorPreview: View {
 }
 
 /// The selected item's Steam preview filling a large sheet, its animation playing when it has one.
-/// Nothing is downloaded but the preview the inspector already shows.
+/// Nothing is downloaded but Steam's preview, which the image pipeline caches.
 private struct WorkshopLargePreview: View {
   let still: PanelImageSource?
-  let animation: Data?
 
+  @Environment(PanelController.self) private var controller
   @Environment(\.dismiss) private var dismiss
   @Environment(\.panelTheme) private var theme
+  @State private var animation: Data?
 
   var body: some View {
     ZStack(alignment: .topTrailing) {
@@ -237,5 +247,10 @@ private struct WorkshopLargePreview: View {
         .padding(12)
     }
     .frame(minWidth: 960, idealWidth: 1280, minHeight: 600, idealHeight: 800)
+    // Loaded here rather than handed over, so the sheet never depends on the inspector's copy.
+    .task {
+      guard let still, let data = try? await controller.images.animation(for: still) else { return }
+      animation = data
+    }
   }
 }
